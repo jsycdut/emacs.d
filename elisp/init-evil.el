@@ -2,8 +2,8 @@
 (use-package evil
   :ensure t
   :init
-  (setq evil-respect-visual-line-mode t)
   (setq evil-want-keybinding nil)
+  (setq evil-respect-visual-line-mode t)
   (setq evil-want-C-u-scroll t)
   ;; 默认启用evil
   (evil-mode)
@@ -11,13 +11,19 @@
     ;; 解决org模式下链接不跟随的问题
     (define-key evil-motion-state-map (kbd "RET") nil)))
 
+(defun jsy/tab-new-with-name (tab-name)
+	"创建一个新的tab页，并且给它一个名称"
+	(interactive "s新标签页名称：")
+	(tab-new)
+	(tab-rename tab-name))
+
 ;; general用于绑定按键
 (use-package general
   :ensure t
   :init
   (with-eval-after-load 'evil
     (general-add-hook 'after-init-hook
-		      ;; 找个buffer强制刷一下映射
+											;; 找个buffer强制刷一下映射
                       (lambda (&rest _)
                         (when-let ((messages-buffer (get-buffer "*Messages*")))
                           (with-current-buffer messages-buffer
@@ -57,15 +63,15 @@ Create prefix map: +general-global-NAME. Prefix bindings in BODY with INFIX-KEY.
     `(progn
        ;; 创建一个子定义器 xxx
        (general-create-definer ,(intern (concat "+general-global-" name))
-	 ;; 继承global-definer（延续其快捷键）
+				 ;; 继承global-definer（延续其快捷键）
          :wrapping global-definer
-	 ;; 定义内部模式map
+				 ;; 定义内部模式map
          :prefix-map ',(intern (concat "+general-global-" name "-map"))
-	 ;; 中缀键
+				 ;; 中缀键
          :infix ,infix-key
-	 ;; 不要全路径提示
+				 ;; 不要全路径提示
          :wk-full-keys nil
-	 ;; 默认啥也不做，因为后面还要加后续快捷键，即body部分的内容
+				 ;; 默认啥也不做，因为后面还要加后续快捷键，即body部分的内容
          "" '(:ignore t :which-key ,name))
        ;; 立马调用上面定义的子定义器 xxx 绑定快捷键和命令
        (,(intern (concat "+general-global-" name))
@@ -89,8 +95,11 @@ Create prefix map: +general-global-NAME. Prefix bindings in BODY with INFIX-KEY.
     "K" 'kill-other-buffers)
   ;; 定义和自定义命令有关的快捷键
   (+general-global-menu! "自定义命令集合" "c"
-    "a" 'org-agenda ;; 查看你的日程
-    "c" 'org-capture ;; 捕获一个新的日程安排
+    "a" 'org-agenda :which-key "查看你的日程"
+    "c" 'org-capture :which-key "捕获一个新的日程安排"
+    "t" 'org-todo  :which-key "切换todo状态"
+		"s" 'org-schedule :which-key "计划开始日期"
+		"d" 'org-deadline :which-key "计划截止日期"
     )
   (+general-global-menu! "文件操作" "f"
     "f" 'find-file
@@ -105,7 +114,7 @@ Create prefix map: +general-global-NAME. Prefix bindings in BODY with INFIX-KEY.
     "r" 'projectile-recentf
     "?" 'projectile-find-references)
   (+general-global-menu! "tab操作" "t"
-    "c" '(tab-bar-new-tab :which-key "新建tab, c -> create")
+    "c" '(jsy/tab-new-with-name :which-key "新建tab, c -> create")
     "d" '(tab-bar-close-tab :which-key "关闭tab，d -> delete")
     "p" '(tab-bar-switch-to-prev-tab :which-key "上一个tab, p -> previous")
     "n" '(tab-bar-switch-to-next-tab :which-key "下一个tab, n -> next")
@@ -118,7 +127,11 @@ Create prefix map: +general-global-NAME. Prefix bindings in BODY with INFIX-KEY.
     "6" '((lambda () (interactive) (tab-bar-select-tab 6)) :which-key "切换到tab 6")
     "7" '((lambda () (interactive) (tab-bar-select-tab 7)) :which-key "切换到tab 7")
     "8" '((lambda () (interactive) (tab-bar-select-tab 8)) :which-key "切换到tab 8")
-    "9" '((lambda () (interactive) (tab-bar-select-tab 9)) :which-key "切换到tab 9")))
+    "9" '((lambda () (interactive) (tab-bar-select-tab 9)) :which-key "切换到tab 9"))
+	(+general-global-menu! "git操作" "g"
+		"s" '(magit-status :which-key "git status"))
+  (+general-global-menu! "edit编辑操作" "e"
+    "c" 'comment-dwim :which-key "注释代码dwim"))
 
 
 ;; anzu在modeline里面提示你当前查询的字符串在整个buffer里面是第几号
@@ -136,4 +149,9 @@ Create prefix map: +general-global-NAME. Prefix bindings in BODY with INFIX-KEY.
   :after evil
   :config
   (evil-collection-init))
+
+(use-package evil-easymotion
+  :ensure t
+  :config
+  (evilem-default-keybindings "\\"))
 (provide 'init-evil)

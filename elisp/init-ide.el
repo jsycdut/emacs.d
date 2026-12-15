@@ -14,39 +14,45 @@
 (setq major-mode-remap-alist
       '((c-mode . c-ts-mode)
         (c++-mode . c++-ts-mode)
-	(go-mode . go-ts-mode)
-	(java-mode . java-ts-mode)
+				(go-mode . go-ts-mode)
+				(java-mode . java-ts-mode)
         (python-mode . python-ts-mode)
         (javascript-mode . js-ts-mode)
         (js-mode . js-ts-mode)
-        (typescript-mode . typescript-ts-mode)
-        (tsx-mode . tsx-ts-mode)
         (json-mode . json-ts-mode)
         (html-mode . html-ts-mode)
         (mhtml-mode . html-ts-mode)
-	(bash-mode . bash-ts-mode)
-	(sh-mode . bash-ts-mode)))
+				(bash-mode . bash-ts-mode)
+				(sh-mode . bash-ts-mode)
+				(lua-mode . lua-ts-mode)
+				(ruby-mode . ruby-ts-mode)))
 
-;; 2. 配置 Company-mode (需先安装: M-x package-install RET company)
-(use-package company
-  :ensure t
-  :init (global-company-mode)
-  :config
-  (setq company-minimum-prefix-length 1
-        company-idle-delay 0.0)) ; 立即弹出补全
+;; major-mode-remap-alist 只对已安装的旧 mode 有效
+;; tsx-mode / typescript-mode 属于第三方包，未安装时对应的 remap 条目不生效
+;; 直接在 auto-mode-alist 里把文件后缀绑定到内置的 tree-sitter mode，绕过这一限制
+(add-to-list 'auto-mode-alist '("\\.ts\\'"  . typescript-ts-mode))
+(add-to-list 'auto-mode-alist '("\\.tsx\\'" . tsx-ts-mode))
+(add-to-list 'auto-mode-alist '("\\.js\\'"  . js-ts-mode))
+(add-to-list 'auto-mode-alist '("\\.jsx\\'" . js-ts-mode))
 
-;; 3. 配置 Eglot (Emacs 29 内置)
+;; go模式
+(add-to-list 'auto-mode-alist '("\\.go\\'" . go-ts-mode))
+(add-to-list 'auto-mode-alist '("/go\\.mod\\'" . go-mod-ts-mode))
+
+;; 2. 配置 Eglot (Emacs 29 内置)
 (use-package eglot
   :hook ((c-ts-mode
-	  c++-ts-mode
+					c++-ts-mode
           python-ts-mode
-	  js-ts-mode
-	  typescript-ts-mode
-	  tsx-ts-mode
-	  java-ts-mode
-	  go-ts-mode
-	  html-ts-mode
-	  bash-ts-mode) . eglot-ensure) ; 进这些模式自动开启
+					js-ts-mode
+					typescript-ts-mode
+					tsx-ts-mode
+					java-ts-mode
+					go-ts-mode
+					html-ts-mode
+					bash-ts-mode
+					lua-ts-mode
+					ruby-ts-mode) . eglot-ensure) ; 进这些模式自动开启
   :bind (:map eglot-mode-map
               ("C-c r" . eglot-rename)        ; 重构变量名
               ("C-c f" . eglot-format-buffer) ; 格式化代码
@@ -74,27 +80,25 @@
   (add-hook 'eglot-managed-mode-hook (lambda ()
                                        (add-to-list 'completion-at-point-functions #'eglot-completion-at-point)))
   ;; 配置对应模式的lsp服务器信息
+	(add-to-list 'eglot-server-programs '((ruby-ts-mode ruby-mode) "ruby-lsp"))
   (add-to-list 'eglot-server-programs '((c++-mode c-mode) "clangd"))
   (add-to-list 'eglot-server-programs '(python-mode . ("pyright-langserver" "--stdio")))
   (add-to-list 'eglot-server-programs '(go-mode . ("gopls")))
   ;; JavaScript / TypeScript LSP，使用 typescript-language-server
   ;; 安装：npm install -g typescript-language-server typescript
-  (add-to-list 'eglot-server-programs
-               '((js-ts-mode typescript-ts-mode tsx-ts-mode) .
-                 ("typescript-language-server" "--stdio")))
+  (add-to-list 'eglot-server-programs '((js-ts-mode typescript-ts-mode tsx-ts-mode) . ("typescript-language-server" "--stdio")))
   ;; HTML LSP，使用 vscode-html-language-server
   ;; 安装：npm install -g vscode-langservers-extracted
-  (add-to-list 'eglot-server-programs
-               '(html-ts-mode . ("vscode-html-language-server" "--stdio")))
-  (add-to-list 'eglot-server-programs
-               `(java-ts-mode . ("jdtls"
-                                 "--java-home" "/Users/pg/.sdkman/candidates/java/25.0.2-tem"
-                                 "--jvm-arg=-Xms512m"
-                                 "--jvm-arg=-Xmx4g"
-				 :initializationOptions
-				 ;; 支持类文件内容
-				 (:extendedClientCapabilities (:classFileContentsSupport t)
-							      :settings (:java (:home "/Users/pg/.sdkman/candidates/java/25.0.2-tem")))))))
+  (add-to-list 'eglot-server-programs '(html-ts-mode . ("vscode-html-language-server" "--stdio")))
+  (add-to-list 'eglot-server-programs `(java-ts-mode . ("jdtls"
+																												"--java-home" "/Users/pg/.sdkman/candidates/java/25.0.2-tem"
+																												"--jvm-arg=-Xms512m"
+																												"--jvm-arg=-Xmx4g"
+																												:initializationOptions
+																												(:extendedClientCapabilities (:classFileContentsSupport t)
+																																										 :settings (:java (:home "/Users/pg/.sdkman/candidates/java/25.0.2-tem"))
+																																										 ;; 加载 DAP debug 适配插件，让 jdtls 支持调试协议
+																																										 :bundles ["/opt/homebrew/Cellar/jdtls/1.58.0/libexec/plugins/com.microsoft.java.debug.plugin.jar"])))))
 
 ;; java项目中，使用lsp，比如jdtls，建立了项目索引之后，是可以进行源码跳转的
 ;; 但是，如果碰到目标是jar包或者jdk中的代码，就无法跳转了
@@ -115,7 +119,7 @@
              (path-part (car (split-string uri "?")))
              (base-name (file-name-sans-extension (file-name-nondirectory path-part)))
              (tmp-file (make-temp-file "jdt-" nil (concat "-" base-name ".java"))))
-	;; 把类文件内容写入临时文件
+				;; 把类文件内容写入临时文件
         (with-temp-file tmp-file
           (insert (or content "")))
         tmp-file)
@@ -195,15 +199,17 @@
 ;; 需要安装对应的treesit动态库 treesit-install-language-grammer
 (setq treesit-language-source-alist
       '((go . ("https://github.com/tree-sitter/tree-sitter-go" "v0.20.0" ))
-	(gomod  . ("https://github.com/camdencheek/tree-sitter-go-mod" "v1.0.0"))
-	(gosum . ("https://github.com/tree-sitter-grammars/tree-sitter-go-sum" "stable"))
-	(java . ("https://github.com/tree-sitter/tree-sitter-java" "v0.20.0"))
-	(python . ("https://github.com/tree-sitter/tree-sitter-python" "v0.25.0"))
-	(javascript . ("https://github.com/tree-sitter/tree-sitter-javascript" "master" "src"))
-	(typescript . ("https://github.com/tree-sitter/tree-sitter-typescript" "master" "typescript/src"))
-	(tsx . ("https://github.com/tree-sitter/tree-sitter-typescript" "master" "tsx/src"))
-	(html . ("https://github.com/tree-sitter/tree-sitter-html" "master"))
-	(bash . ("https://github.com/tree-sitter/tree-sitter-bash.git" "master"))))
+				(gomod  . ("https://github.com/camdencheek/tree-sitter-go-mod" "v1.0.0"))
+				(gosum . ("https://github.com/tree-sitter-grammars/tree-sitter-go-sum" "stable"))
+				(java . ("https://github.com/tree-sitter/tree-sitter-java" "v0.20.0"))
+				(python . ("https://github.com/tree-sitter/tree-sitter-python" "v0.25.0"))
+				(javascript . ("https://github.com/tree-sitter/tree-sitter-javascript" "master" "src"))
+				(typescript . ("https://github.com/tree-sitter/tree-sitter-typescript" "master" "typescript/src"))
+				(tsx . ("https://github.com/tree-sitter/tree-sitter-typescript" "master" "tsx/src"))
+				(html . ("https://github.com/tree-sitter/tree-sitter-html" "master"))
+				(bash . ("https://github.com/tree-sitter/tree-sitter-bash.git" "master"))
+				(ruby . ("https://github.com/tree-sitter/tree-sitter-ruby.git" "master"))
+				(lua . ("https://github.com/tree-sitter-grammars/tree-sitter-lua" "main"))))
 
 ;; 快速运行代码
 (use-package quickrun
@@ -231,7 +237,11 @@
   )
 
 ;; 格式化代码
-;; 如果是elisp，可以直接调用 mark-whole-buffer +  indent-region来进行格式化，其余的话需要采用插件+formatter程序的形式
+
+;; 如果是elisp，可以用emacs内置能力，比如mark-whole-buffer选中内容， 并调用indent-region来进行格式化
+;; 其余语言的话需要采用apheleia，它会自动调用外置formatter程序来异步格式化
+;; 要格式化的代码文件的major mode和所需的外部formatter程序的对应关系，查看变量 apheleia-mode-alist
+;; 找到对应的formatter名称，自行安装即可
 (use-package apheleia
   :ensure t
   :init (apheleia-global-mode 1))
@@ -247,7 +257,13 @@
   ;; 让emacs内置的project.el能够使用projectile的项目查找函数
   ;; 有利于eglot识别项目，以及xref查找引用
   (add-hook 'project-find-functions #'project-projectile))
-
+;; project是给内置的xref eglot flymake用的
+(use-package project
+  :config
+  (defun my/project-find-maven-root (dir)
+    (when-let ((root (locate-dominating-file dir "pom.xml")))
+      (cons 'transient root)))
+  (add-to-list 'project-find-functions #'my/project-find-maven-root))
 ;; 用于projectile的搜索，但是这个搜索不如consule-ripgrep那么棒
 ;; 因为它是只是把结果放到一个buffer，而consult可以直接动态选择候选项并且在buffer展示对应的内容
 (use-package ripgrep
@@ -263,7 +279,7 @@
   :init
   (add-hook 'eglot-managed-mode-hook
             (lambda ()
-	      ;; 使用lsp的数据来当做符号
+							;; 使用lsp的数据来当做符号
               (setq-local symbols-outline-fetch-fn #'symbols-outline-lsp-fetch)))
   :config
   ;; 窗口位置
@@ -288,10 +304,75 @@
 (use-package treesit-fold
   :ensure t)
 
-;; 代码格式化
-(use-package apheleia
+;; Java 调试：通过已运行的 jdtls LSP 实例获取 DAP 端口，再让 dape 连接
+;; 不能直接启动新 jdtls 进程做 DAP，jdtls 默认只响应 LSP 协议
+(use-package dape
   :ensure t
   :config
-  (apheleia-global-mode +1))
+  (setq dape-buffer-window-arrangement 'right)
+  )
+
+(with-eval-after-load 'dape
+  (add-to-list 'dape-configs
+               `(debugpy-uv
+                 modes (python-mode python-ts-mode)
+                 command "uv"
+                 command-args ("run" "python" "-m" "debugpy.adapter")
+                 command-cwd dape-cwd
+                 :request "launch"
+                 :type "python"
+                 :program (expand-file-name (dape-buffer-default)
+                                            (dape-cwd)))))
+
+(defun my/jdtls-debug ()
+	"通过 eglot 管理的 jdtls 启动 Java 调试会话。"
+	(interactive)
+	(unless (eglot-current-server)
+		(user-error "eglot 未连接，请先打开 Java 文件并等待 jdtls 就绪"))
+	(let* ((port (jsonrpc-request (eglot--current-server-or-lose)
+																:java/startDebugSession nil))
+				 (main-class (read-string "Main class (e.g. com.example.Main): "))
+				 (project-name (read-string "Project name (module artifactId): ")))
+		(dape `(jdtls
+						host "127.0.0.1"
+						port ,port
+						:type "java"
+						:request "launch"
+						:mainClass ,main-class
+						:projectName ,project-name
+						:stopOnEntry t))))
+
+;; xml html等标签，使用 % 进行跳转
+(use-package evil-matchit
+	:ensure t
+	:config
+	(global-evil-matchit-mode 1))
+
+(use-package ruby-mode
+	:ensure nil
+	:interpreter "ruby")
+
+(use-package rbenv
+	:ensure t
+	:config
+	(global-rbenv-mode))
+
+;; Rails 支持
+(use-package inf-ruby
+  :ensure t
+  :hook ((ruby-ts-mode ruby-mode) . inf-ruby-minor-mode))
+
+(use-package projectile-rails
+  :ensure t
+  :after (projectile)
+  :config
+  (projectile-rails-global-mode))
+
+(use-package lua-mode
+	:ensure t
+	:mode "\\.lua$"
+	:interpreter "lua"
+	:config
+	(setq lua-indent-level 4))
 
 (provide 'init-ide)

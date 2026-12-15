@@ -11,5 +11,7 @@
 ;;绑定快捷键-找快捷键绑定的函数
 (global-set-key (kbd "C-h C-k") 'find-function-on-key)
 
+;; 切换命令日志 buffer（显示所有按键和命令历史）
+(global-set-key (kbd "<f3>") '+toggle-keycast-log)
 
 (provide 'init-keybindings)

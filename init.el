@@ -13,6 +13,15 @@
 ;; 此处按照功能维度把配置分散到不同文件中，在这里统一加载
 ;; 将配置文件放入加载路径中
 (add-to-list 'load-path "~/.emacs.d/elisp")
+;; 告诉emacs哪些地方可以找到可执行文件，emacs中很多地方需要执行可执行文件
+;; 需要手动告诉emacs
+(add-to-list 'exec-path "/opt/homebrew/bin/")
+(add-to-list 'exec-path "/Users/pg/go/bin/")
+(add-to-list 'exec-path "/Users/pg/.local/bin/")
+(add-to-list 'exec-path "/opt/homebrew/Cellar/pyright/1.1.408/libexec/bin/")
+(add-to-list 'exec-path "/Users/pg/.rbenv/shims/")
+(setenv "PATH" (concat "/Users/pg/.rbenv/shims:" (getenv "PATH")))
+
 ;; 加载插件包 
 (require 'init-packages)
 ;; 加载UI配置
@@ -25,8 +34,15 @@
 (require 'init-keybindings)
 ;; 加载org配置
 (require 'init-org)
+;; 加载latex配置
+(require 'init-latex)
 ;; 加载evil配置
 (require 'init-evil)
-
-
-
+;; 加载ide配置，把emacs搞成一个ide
+(require 'init-ide)
+;; 加载项目管理配置，使用的是project.el，需要自己写elisp，暂时还没有这个能力
+;;(require 'init-project)
+;; 加载treemacs
+(require 'init-treemacs)
+;; leetcode配置
+(require 'init-leetcode)

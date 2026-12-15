@@ -22,6 +22,10 @@
 ;; 关闭错误声音
 (setq ring-bell-function 'ignore)
 
+;; 自动保存
+(setq auto-save-timeout 5);; 空闲5秒后自动保存
+(setq auto-save-interval 20);; 20个字符自动保存一次
+
 ;; yes-or-no别名改为y-n
 (fset 'yes-or-no-p 'y-or-n-p)
 
@@ -44,9 +48,9 @@
 (use-package vterm
   :ensure t)
 
-;; json压缩成一行
-(defun my/json-to-single-line (beg end)
-  "Collapse prettified json in region between BEG and END to a single line"
+;; 把数据压缩成一行
+(defun my/compress-to-single-line (beg end)
+  "把选中区域的数据压缩成一行，如果你压json需要自己保证json的有效性"
   (interactive "r")
   (if (use-region-p)
       (save-excursion
@@ -55,6 +59,6 @@
           (goto-char (point-min))
           (while (re-search-forward "[ \t\n\r]+" nil t)
             (replace-match ""))))
-    (print "This function operates on a region")))
+    (print "这个函数是给选中文本区域后使用的，你需要选中一段文本后才能使用")))
 
 (provide 'init-better-defaults)

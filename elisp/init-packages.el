@@ -2,22 +2,23 @@
 ;; 代理，直连外网配置
 (setq url-proxy-services
       '(("http" . "localhost:8118")
-	("https" . "localhost:8118")))
+				("https" . "localhost:8118")))
 (require 'package)
 (setq package-archives '(("melpa" . "https://melpa.org/packages/")
                          ("marmalade" . "http://marmalade-repo.org/packages/")
                          ("elpa" . "https://elpa.gnu.org/packages/")
-			 ("nongnu" . "https://elpa.nongnu.org/nongnu/")))
+												 ("nongnu" . "https://elpa.nongnu.org/nongnu/")))
 
+;; 删除内置包列表中的org，因为该版本比较旧，会导致无法安装新版本
 (assq-delete-all 'org package--builtins)
 (assq-delete-all 'org package--builtin-versions)
 
 ;; 刷新包内容
-
 (unless (package-installed-p 'use-package)
   (package-refresh-contents)
   (package-install 'use-package))
 
+;; 重启emacs
 (use-package restart-emacs
   :ensure t)  
 
@@ -53,7 +54,7 @@
 ;;(keycast-mode t)
 (use-package keycast
   :ensure t
-  :commands (+toggle-keycast)
+  :commands (+toggle-keycast +toggle-keycast-log)
   :config
   (defun +toggle-keycast()
     (interactive)
@@ -63,7 +64,18 @@
                (message "Keycast OFF"))
       (add-to-list 'global-mode-string '("" keycast-mode-line " "))
       (add-hook 'pre-command-hook 'keycast--update t)
-      (message "Keycast ON"))))
+      (message "Keycast ON")))
+  ;; 在独立 buffer 中记录所有按键和命令历史
+  (defun +toggle-keycast-log ()
+    "切换 keycast-log-mode，在 *keycast* buffer 中记录所有按键和命令。"
+    (interactive)
+    (if keycast-log-mode
+        (progn
+          (keycast-log-mode -1)
+          (message "Keycast log OFF"))
+      (keycast-log-mode 1)
+      (display-buffer (keycast-log-mode--buffer))
+      (message "Keycast log ON，查看 *keycast* buffer"))))
 
 
 ;; 这里的执行顺序非常重要，doom-modeline-mode 的激活时机一定要在设置global-mode-string 之后‘
@@ -82,43 +94,64 @@
 (vertico-mode t)
 
 ;; 支持模糊搜索，不用管多个单词的命令的顺序
+;; orderless 允许任意位置、任意顺序匹配，解决默认 basic 样式只能从头匹配导致 consult-line 输入后候选列表为空的问题
+;; basic 保留作兜底，确保 M-x 等场景正常工作
 (use-package orderless :ensure t)
-(setq completion-styles '(orderless))
+(setq completion-styles '(orderless basic))
 
 ;; 解释候选项
-(use-package marginalia :ensure t)
-(marginalia-mode t)
+(use-package marginalia
+  :ensure t
+  :config (marginalia-mode t))
 
 ;; 增强插件
 (use-package embark :ensure t)
 (global-set-key (kbd "C-;") 'embark-act)
 (setq prefix-help-command 'embark-prefix-help-command)
-(use-package consult :ensure t)
+;; consult是一个优秀的导航框架
+(use-package consult
+  :ensure t
+  :config
+  ;; 核心：告诉 Xref 使用 consult 界面来展示结果
+  (setq xref-show-xrefs-function #'consult-xref
+        xref-show-definitions-function #'consult-xref)
+  ;; consult-imenu 类型窄化配置，在 consult-imenu 中输入窄化前缀+空格可过滤指定类型
+  ;; 例如 "m " 只显示 Method，"c " 只显示 Class
+  ;; 注意：此配置依赖 imenu 产生嵌套分类结构，java-ts-mode 满足条件
+  ;; python-ts-mode 产生平铺列表（名字带 (def)/(class) 后缀），不支持此窄化，直接输入 def/class 过滤即可
+  (setq consult-imenu-config
+        '((java-ts-mode :types ((?c "Class"       font-lock-type-face)
+                                (?i "Interface"   font-lock-type-face)
+                                (?e "Enum"        font-lock-type-face)
+                                (?m "Method"      font-lock-function-name-face)
+                                (?C "Constructor" font-lock-function-name-face)
+                                (?f "Field"       font-lock-variable-name-face)))
+          (python-ts-mode :types ((?c "Class"    font-lock-type-face)
+                                  (?f "Function" font-lock-function-name-face)
+                                  (?v "Variable" font-lock-variable-name-face))))))
 (use-package embark-consult :ensure t)
 (global-set-key (kbd "C-s") 'consult-line)
 (global-set-key (kbd "M-s i") 'consult-imenu)
 
 (use-package doom-themes
   :ensure t)
+
 ;; which-key插件用于在你按下某个快捷键的一部分的时候，弹窗提示你后面还有可选项
 (use-package which-key
   :ensure t
   :init (which-key-mode)
   :config (setq which-key-idle-delay 0.1))
 
-
-;; ripgrep的可执行命令保存在/opt/homebrew/bin中，需要加入到emacs的可执行程序路径
-;; 否则会报告找不到rg命令
-(add-to-list 'exec-path "/opt/homebrew/bin")
-(add-to-list 'exec-path "/Users/pg/go/bin")
-
-(use-package wgrep :ensure t)
-(setq wgrep-auto-save-buffer t)
+(use-package wgrep
+	:ensure t
+	:config
+	(setq wgrep-auto-save-buffer t)
+	)
 (eval-after-load 'consult
   '(eval-after-load 'embark
      '(progn
-	(require 'embark-consult)
-	(add-hook 'embark-collect-mode-hook #'consult-preview-at-point-mode))))
+				(require 'embark-consult)
+				(add-hook 'embark-collect-mode-hook #'consult-preview-at-point-mode))))
 
 ;; 批量替换 先调用consult-ripgrep，输入要查询的内容， 然后执行C-c C-e
 ;; 在跳出来的buffer中，使用query-replace-regexp命令，之后分别填入要被替换的值，替换之后的目标值，替换掉之后，使用C-c C-c保存
@@ -175,108 +208,28 @@ Supports exporting consult-grep to wgrep, file to wdeired, and consult-location 
     ))
 
 ;; 使用拼音搜索
-(use-package pyim :ensure t)
+;;(use-package pyim :ensure t)
 
-(defun eh-orderless-regexp (orig_func component)
-  (let ((result (funcall orig_func component)))
-    (pyim-cregexp-build result)))
+;;(defun eh-orderless-regexp (orig_func component)
+;;(let ((result (funcall orig_func component)))
+;;  (pyim-cregexp-build result)))
 
 
-(defun toggle-chinese-search ()
-  (interactive)
-  (if (not (advice-member-p #'eh-orderless-regexp 'orderless-regexp))
-      (advice-add 'orderless-regexp :around #'eh-orderless-regexp)
-    (advice-remove 'orderless-regexp #'eh-orderless-regexp)))
-
-(defun disable-py-search (&optional args)
-  (if (advice-member-p #'eh-orderless-regexp 'orderless-regexp)
-      (advice-remove 'orderless-regexp #'eh-orderless-regexp)))
+;;(defun toggle-chinese-search ()
+;;  (interactive)
+;;  (if (not (advice-member-p #'eh-orderless-regexp 'orderless-regexp))
+;;      (advice-add 'orderless-regexp :around #'eh-orderless-regexp)
+;;    (advice-remove 'orderless-regexp #'eh-orderless-regexp)))
+;;
+;;(defun disable-py-search (&optional args)
+;;  (if (advice-member-p #'eh-orderless-regexp 'orderless-regexp)
+;;      (advice-remove 'orderless-regexp #'eh-orderless-regexp)))
 
 ;; (advice-add 'exit-minibuffer :after #'disable-py-search)
-(add-hook 'minibuffer-exit-hook 'disable-py-search)
+;;(add-hook 'minibuffer-exit-hook 'disable-py-search)
 
-(global-set-key (kbd "s-p") 'toggle-chinese-search)
+;;(global-set-key (kbd "s-p") 'toggle-chinese-search)
 
-;; C++ LSP配置
-(require 'eglot)
-(add-to-list 'eglot-server-programs '((c++-mode c-mode) "clangd"))
-(add-hook 'c-mode-hook #'eglot-ensure)
-(add-hook 'c++-mode-hook #'eglot-ensure)
-
-;; 配置成ide的几大组合技
-;; eglot是lsp客户端，提供补全建议，需要一个jsp服务端配合他一起工作
-;; xref时emacs自带的定义跳转框架
-;; treesitter是自带的，但是需要下载对应的动态库才能工作，用于提供语法建议
-;; company提供补全ui
-;; 1. 开启内置的 Tree-sitter 自动映射 (将旧模式映射到新 ts 模式，ts就是treesit)
-(setq major-mode-remap-alist
-      '((c-mode . c-ts-mode)
-        (c++-mode . c++-ts-mode)
-	(go-mode . go-ts-mode)
-	(java-mode . java-ts-mode)
-        (python-mode . python-ts-mode)
-        (javascript-mode . js-ts-mode)
-        (typescript-mode . typescript-ts-mode)
-        (json-mode . json-ts-mode)))
-
-;; 2. 配置 Company-mode (需先安装: M-x package-install RET company)
-(use-package company
-  :ensure t
-  :init (global-company-mode)
-  :config
-  (setq company-minimum-prefix-length 1
-        company-idle-delay 0.0)) ; 立即弹出补全
-
-;; 3. 配置 Eglot (Emacs 29 内置)
-(use-package eglot
-  :hook ((c-ts-mode
-	  c++-ts-mode
-	  python-ts-mode
-	  js-ts-mode
-	  java-ts-mode
-	  go-ts-mode) . eglot-ensure) ; 进这些模式自动开启
-  :bind (:map eglot-mode-map
-              ("C-c r" . eglot-rename)        ; 重构变量名
-              ("C-c f" . eglot-format-buffer) ; 格式化代码
-              ("M-." . xref-find-definitions) ; Xref 跳转定义 (通常默认就是这个)
-              ("M-?" . xref-find-references)) ; Xref 查找引用
-  :config
-  ;; 让 eglot 配合 company 使用
-  (add-hook 'eglot-managed-mode-hook (lambda ()
-                                       (add-to-list 'completion-at-point-functions #'eglot-completion-at-point))))
-
-
-;; 设置treesit版本
-(setq treesit-language-source-alist
-      '((go . ("https://github.com/tree-sitter/tree-sitter-go" "v0.20.0" ))
-	(gomod  . ("https://github.com/camdencheek/tree-sitter-go-mod" "v1.0.0"))
-	(gosum . ("https://github.com/tree-sitter-grammars/tree-sitter-go-sum" "stable"))
-	(java . ("https://github.com/tree-sitter/tree-sitter-java" "v0.20.0"))))
-
-;(setq treesit-language-source-alist
-;      '((go "https://github.com/tree-sitter/tree-sitter-go" "v0.20.0")
-;	(gomod "https://github.com/camdencheek/tree-sitter-go-mod" "v1.0.0")))
-
-;; 需要安装对应的treesit动态库 treesit-install-language-grammer
-
-(use-package quickrun
-  :ensure t
-  :commands (quickrun)
-  :init
-  (quickrun-add-command "c++/c1z"
-    '((:command . "g++")
-      (:exec . ("%c -std=c++1z %o -o %e %s"
-                "%e %a"))
-      (:remove . ("%e")))
-    :default "c++"))
-
-(use-package realgud
-  :ensure t
-  )
-
-(use-package realgud-lldb
-  :ensure t
-  )
 
 (use-package benchmark-init
   :ensure t
