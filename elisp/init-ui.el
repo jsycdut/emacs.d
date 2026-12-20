@@ -38,10 +38,10 @@
 ;;(load-theme 'doom-oksolar-light 1)
 ;; 暗色主题
 ;;(load-theme 'doom-solarized-dark 1)
-										;(use-package base16-theme
-										;  :ensure t
-										;  :config
-										;  (load-theme 'base16-default-dark t))
+																				;(use-package base16-theme
+																				;  :ensure t
+																				;  :config
+																				;  (load-theme 'base16-default-dark t))
 (load-theme 'ef-day :no-confirm)
 ;; 高亮展示括号匹配
 (show-paren-mode t)
@@ -88,7 +88,7 @@
 (tab-bar-mode t)
 
 ;; 启动多个文件缓冲区级别的tab
-(global-tab-line-mode t)
+(global-tab-line-mode -1)
 
 (setq tab-bar-tab-hints t)
 (setq tab-bar-new-tab-choice "*scratch*")

@@ -261,6 +261,7 @@ transient/
 url/
 workspace/
 projectile-bookmarks.eld
+.perspective-state
 .lsp-session-v1
 .dap-breakpoints
 bookmarks
@@ -286,3 +287,5 @@ custom.el
 bookmarks
 places
 projects
+agent-shell/
+debug-adapters/
