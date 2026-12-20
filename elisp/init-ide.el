@@ -246,17 +246,6 @@
   :ensure t
   :init (apheleia-global-mode 1))
 
-;; 项目管理，也许emacs自带的project是更好的未来的选择
-;; 但我现在elisp水平还不够，无法理解某些需要自己实现的逻辑
-;; 所以暂时还是使用这个三方插件
-(use-package projectile
-  :ensure t
-  :config
-  ;; 启用projectile
-  (projectile-mode)
-  ;; 让emacs内置的project.el能够使用projectile的项目查找函数
-  ;; 有利于eglot识别项目，以及xref查找引用
-  (add-hook 'project-find-functions #'project-projectile))
 ;; project是给内置的xref eglot flymake用的
 (use-package project
   :config
@@ -361,12 +350,6 @@
 (use-package inf-ruby
   :ensure t
   :hook ((ruby-ts-mode ruby-mode) . inf-ruby-minor-mode))
-
-(use-package projectile-rails
-  :ensure t
-  :after (projectile)
-  :config
-  (projectile-rails-global-mode))
 
 (use-package lua-mode
 	:ensure t

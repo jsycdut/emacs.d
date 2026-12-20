@@ -40,9 +40,15 @@
 (require 'init-evil)
 ;; 加载ide配置，把emacs搞成一个ide
 (require 'init-ide)
-;; 加载项目管理配置，使用的是project.el，需要自己写elisp，暂时还没有这个能力
+;; 加载项目管理配置（projectile）
+(require 'init-projectile)
+;; 加载工作区隔离配置（perspective + persp-projectile）
+(require 'init-perspective)
+;; 加载内置 project.el 的项目管理配置（暂未启用，需要自己写 elisp）
 ;;(require 'init-project)
 ;; 加载treemacs
 (require 'init-treemacs)
 ;; leetcode配置
 (require 'init-leetcode)
+;; agent-shell配置（AI agent）
+(require 'init-agent-shell)
