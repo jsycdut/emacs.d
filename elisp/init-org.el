@@ -8,7 +8,7 @@
   (setq org-log-into-drawer t)
   ;; org-tempo使得可以使用<s之类的代码snippets唤出预定义的代码片段，减少输入量
   (require 'org-tempo)
-  (setq org-agenda-files '("~/github/org/"))
+  (setq org-agenda-files '("~/workspace/projects/org/"))
 	(setq org-agenda-log-mode-items'(clock closed state))
 	;;(setq org-agenda-log-mode-add-notes nil)
   ;; keywords基础格式是(关键字(快捷键 进入此状态动作/离开此状态动作))， |符号后面的是终态
@@ -57,7 +57,7 @@
             (todo "DOING"                             ; 4. 显示正在进行中的任务
 									((org-agenda-overriding-header "🏗️ 推进中...")))))))
 
-  (setq-default org-agenda-dir "~/github/org/")
+  (setq-default org-agenda-dir "~/workspace/projects/org/")
   (setq org-agenda-file-task (expand-file-name "task.org" org-agenda-dir))
   (setq org-agenda-file-note (expand-file-name "notes.org" org-agenda-dir))
   (setq org-agenda-file-play (expand-file-name "play.org" org-agenda-dir))
