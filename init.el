@@ -44,6 +44,8 @@
 (require 'init-projectile)
 ;; 加载工作区隔离配置（perspective + persp-projectile）
 (require 'init-perspective)
+;; 加载启动 dashboard（展示 projectile 项目/agenda/书签）
+(require 'init-dashboard)
 ;; 加载内置 project.el 的项目管理配置（暂未启用，需要自己写 elisp）
 ;;(require 'init-project)
 ;; 加载treemacs
